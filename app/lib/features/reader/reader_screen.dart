@@ -15,6 +15,7 @@ import '../../shared/widgets.dart';
 import '../compose/compose_screen.dart';
 import '../mailbox/mailbox_providers.dart';
 import '../mailbox/models.dart';
+import 'email_view.dart';
 
 final messageDetailProvider =
     FutureProvider.family<MessageDetail, ({String id, bool images})>((
@@ -456,40 +457,43 @@ class _Body extends ConsumerWidget {
     if (html == null || html.trim().isEmpty) {
       return SelectableText(message.text ?? '');
     }
-    return HtmlWidget(
-      html,
-      renderMode: RenderMode.column,
-      customWidgetBuilder: (element) {
-        if (element.localName != 'img') return null;
-        final src = element.attributes['src'] ?? '';
-        if (src.startsWith('cid:')) {
-          final id = message.inlineImages[src.substring(4)];
-          return id == null
-              ? const SizedBox.shrink()
-              : _ApiImage(
-                  loader: () => ref.read(mailRepositoryProvider).attachment(id),
-                );
-        }
-        if (src.startsWith('data:image/')) {
-          final comma = src.indexOf(',');
-          try {
-            return Image.memory(
-              base64Decode(src.substring(comma + 1)),
-              semanticLabel: element.attributes['alt'],
-            );
-          } catch (_) {
-            return const SizedBox.shrink();
+    return EmailView(
+      html: html,
+      builder: (_) => HtmlWidget(
+        html,
+        renderMode: RenderMode.column,
+        customWidgetBuilder: (element) {
+          if (element.localName != 'img') return null;
+          final src = element.attributes['src'] ?? '';
+          if (src.startsWith('cid:')) {
+            final id = message.inlineImages[src.substring(4)];
+            return id == null
+                ? const SizedBox.shrink()
+                : _ApiImage(
+                    loader: () => ref.read(mailRepositoryProvider).attachment(id),
+                  );
           }
-        }
-        final uri = Uri.tryParse(src);
-        if (uri != null && message.remoteImagesAllowed) {
-          return _ApiImage(
-            loader: () => ref.read(apiClientProvider).getBytesFromApiUrl(uri),
-          ); // proxy only
-        }
-        return const SizedBox.shrink(); // anything else is never fetched
-      },
-      onTapUrl: (url) => _confirmAndOpen(context, url),
+          if (src.startsWith('data:image/')) {
+            final comma = src.indexOf(',');
+            try {
+              return Image.memory(
+                base64Decode(src.substring(comma + 1)),
+                semanticLabel: element.attributes['alt'],
+              );
+            } catch (_) {
+              return const SizedBox.shrink();
+            }
+          }
+          final uri = Uri.tryParse(src);
+          if (uri != null && message.remoteImagesAllowed) {
+            return _ApiImage(
+              loader: () => ref.read(apiClientProvider).getBytesFromApiUrl(uri),
+            ); // proxy only
+          }
+          return const SizedBox.shrink(); // anything else is never fetched
+        },
+        onTapUrl: (url) => _confirmAndOpen(context, url),
+      ),
     );
   }
 
