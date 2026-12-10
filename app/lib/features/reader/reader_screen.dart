@@ -15,6 +15,7 @@ import '../../shared/widgets.dart';
 import '../compose/compose_screen.dart';
 import '../mailbox/mailbox_providers.dart';
 import '../mailbox/models.dart';
+import 'email_button.dart';
 import 'email_view.dart';
 
 final messageDetailProvider =
@@ -463,7 +464,12 @@ class _Body extends ConsumerWidget {
         html,
         renderMode: RenderMode.column,
         customWidgetBuilder: (element) {
-          if (element.localName != 'img') return null;
+          if (element.localName != 'img') {
+            return emailButton(
+              element,
+              (url) => _confirmAndOpen(context, url),
+            );
+          }
           final src = element.attributes['src'] ?? '';
           if (src.startsWith('cid:')) {
             final id = message.inlineImages[src.substring(4)];

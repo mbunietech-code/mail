@@ -39,6 +39,7 @@ dependencies:
   dio: ^5.11.1
   flutter_secure_storage: ^11.2.0
   flutter_widget_from_html_core: ^0.17.4
+  html: ^0.15.4
   url_launcher: ^6.3.3
   file_picker: ^13.1.0
   intl: ^0.20.3
