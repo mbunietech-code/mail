@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Auth;
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Models\Device;
+use App\Models\ProviderProfile;
 use App\Models\RefreshSession;
 use App\Models\User;
 use App\Security\Secret;
@@ -138,6 +139,8 @@ class LoginController extends Controller
         return response()->json([
             'organization' => (string) config('mbuniemail.organization_name'),
             'domains' => CompanyDomains::all(),
+            // Linkable as extra mailboxes only; never accepted at sign-in.
+            'personal_domains' => ProviderProfile::personalDomains(),
         ]);
     }
 

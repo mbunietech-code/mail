@@ -83,7 +83,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
         data: (list) => list.isEmpty
             ? const EmptyState(
                 icon: Icons.alternate_email,
-                text: 'Link your company mailbox to start',
+                text: 'Link a mailbox to start',
               )
             : ListView(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -91,7 +91,7 @@ class _AccountsScreenState extends ConsumerState<AccountsScreen> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
                     child: Text(
-                      'Tap a mailbox to use it. You can link as many company mailboxes as you need.',
+                      'Tap a mailbox to use it. You can link more than one.',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
@@ -167,11 +167,7 @@ class _AccountTile extends ConsumerWidget {
                         spacing: 6,
                         runSpacing: 4,
                         children: [
-                          _Pill(
-                            text: a.provider == 'gmail'
-                                ? 'Google Workspace'
-                                : 'Company mailbox',
-                          ),
+                          _Pill(text: a.providerLabel),
                           _Pill(
                             text: a.needsAttention
                                 ? 'Needs attention'
@@ -295,6 +291,14 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
   bool _show = false;
 
   @override
+  void initState() {
+    super.initState();
+    _email.addListener(
+      () => setState(() {}),
+    ); // Gmail changes the password field
+  }
+
+  @override
   void dispose() {
     _email.dispose();
     _password.dispose();
@@ -303,10 +307,16 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final domains = ref.watch(companyDomainsProvider).value ?? const <String>[];
+    final company = ref.watch(companyDomainsProvider).value ?? const <String>[];
+    final personal =
+        ref.watch(personalDomainsProvider).value ?? const <String>[];
+    // An empty company list means "unknown": leave the decision to the server.
+    final domains = company.isEmpty ? company : [...company, ...personal];
+    final typed = _email.text.trim().toLowerCase();
+    final gmail = personal.any((d) => typed.endsWith('@$d'));
     return AlertDialog(
       icon: const Icon(Icons.alternate_email),
-      title: const Text('Link company mailbox'),
+      title: const Text('Link mailbox'),
       content: Form(
         key: _form,
         child: SingleChildScrollView(
@@ -351,7 +361,7 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
                   final e = (v ?? '').trim();
                   if (!e.contains('@')) return 'Enter the mailbox address';
                   if (!emailInDomains(e, domains)) {
-                    return 'Only company domains can be linked';
+                    return 'This address cannot be linked';
                   }
                   return null;
                 },
@@ -361,20 +371,22 @@ class _LinkDialogState extends ConsumerState<_LinkDialog> {
                 controller: _password,
                 obscureText: !_show,
                 decoration: InputDecoration(
-                  labelText: 'Mailbox password',
+                  labelText: gmail ? 'Google App Password' : 'Mailbox password',
                   prefixIcon: const Icon(Icons.lock_outline),
-                  helperText:
-                      'The password you use for this mailbox in webmail',
-                  helperMaxLines: 2,
+                  helperText: gmail
+                      ? 'Not your Google password. Turn on 2-Step Verification, '
+                            'then create an App Password at '
+                            'myaccount.google.com/apppasswords'
+                      : 'The password you use for this mailbox in webmail',
+                  helperMaxLines: 4,
                   suffixIcon: IconButton(
                     tooltip: _show ? 'Hide password' : 'Show password',
                     icon: Icon(_show ? Icons.visibility_off : Icons.visibility),
                     onPressed: () => setState(() => _show = !_show),
                   ),
                 ),
-                validator: (v) => v != null && v.isNotEmpty
-                    ? null
-                    : 'Enter the mailbox password',
+                validator: (v) =>
+                    v != null && v.isNotEmpty ? null : 'Enter the password',
               ),
             ],
           ),

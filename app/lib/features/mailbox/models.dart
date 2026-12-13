@@ -38,6 +38,13 @@ class MailAccount {
     'domain_not_allowed',
   }.contains(status);
 
+  /// What kind of mailbox this is, shown under its address.
+  String get providerLabel => switch (provider) {
+    'gmail' => 'Google Workspace',
+    'gmail_app_password' => 'Gmail',
+    _ => 'Company mailbox',
+  };
+
   /// Mail can be read and sent from this mailbox (its domain is still allowed).
   bool get usable => status != 'domain_not_allowed';
 

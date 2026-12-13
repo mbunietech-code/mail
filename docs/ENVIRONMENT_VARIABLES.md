@@ -82,6 +82,8 @@ Changing these requires `php artisan db:seed --class=ProviderProfileSeeder` (or,
 | `MBUNIEMAIL_RISKY_ATTACHMENT_POLICY` | warn | `warn` flags executables and double extensions; `block` refuses them on upload |
 
 ## Gmail (feature flag, off for release 1)
+Personal `@gmail.com` mailboxes need none of these variables: users link them with a Google App Password over IMAP/SMTP (provider profile `gmail_app_password`, added by `php artisan db:seed --class=ProviderProfileSeeder`). The variables below are only for OAuth.
+
 | Variable | Notes |
 |---|---|
 | `GMAIL_ENABLED` | `false` until Google verification for the restricted `gmail.modify` scope is approved |

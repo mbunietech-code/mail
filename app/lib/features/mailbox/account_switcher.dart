@@ -190,10 +190,7 @@ class _StatusLine extends StatelessWidget {
       'throttled' => ('Server busy — retrying', true),
       'disabled' => ('Disabled by your administrator', true),
       'domain_not_allowed' => ('Domain no longer allowed', true),
-      _ => (
-        account.provider == 'gmail' ? 'Google Workspace' : 'Company mailbox',
-        false,
-      ),
+      _ => (account.providerLabel, false),
     };
     return Text(
       text,

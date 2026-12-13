@@ -89,17 +89,18 @@ class EmailAccount extends Model
     }
 
     /**
-     * Mailboxes on a domain the organisation currently allows.
+     * Mailboxes on a company domain, or a personal domain the administrator permits.
      *
      * @param  Builder<EmailAccount>  $query
      */
     public function scopeInAllowedDomains(Builder $query): void
     {
-        $query->whereIn($query->getModel()->qualifyColumn('email_domain'), CompanyDomains::all());
+        $query->whereIn($query->getModel()->qualifyColumn('email_domain'), [...CompanyDomains::all(), ...ProviderProfile::personalDomains()]);
     }
 
     public function hasAllowedDomain(): bool
     {
-        return CompanyDomains::contains($this->email_address);
+        return CompanyDomains::contains($this->email_address)
+            || in_array(CompanyDomains::domainOf($this->email_address), ProviderProfile::personalDomains(), true);
     }
 }

@@ -31,6 +31,9 @@ class ProviderProfile extends Model
 
     public const DRIVER_GMAIL = 'gmail';
 
+    /** Personal Gmail over IMAP/SMTP with a Google App Password (no OAuth review needed). */
+    public const KEY_GMAIL_APP_PASSWORD = 'gmail_app_password';
+
     protected $guarded = ['*'];
 
     protected function casts(): array
@@ -43,6 +46,23 @@ class ProviderProfile extends Model
             'smtp_port' => 'integer',
             'max_connections_per_mailbox' => 'integer',
         ];
+    }
+
+    /**
+     * Personal mail domains that may be linked as an extra mailbox, never used to sign in.
+     * Disabling the profile in the admin panel withdraws them.
+     *
+     * @return list<string>
+     */
+    public static function personalDomains(): array
+    {
+        $profile = self::query()
+            ->where('key', self::KEY_GMAIL_APP_PASSWORD)
+            ->where('driver', self::DRIVER_IMAP_SMTP)
+            ->where('enabled', true)
+            ->first();
+
+        return $profile === null ? [] : array_values(array_map('strtolower', $profile->domains));
     }
 
     public static function forEmailDomain(string $email): ?self

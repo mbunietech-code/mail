@@ -49,6 +49,16 @@ final companyDomainsProvider = FutureProvider<List<String>>((ref) async {
   }
 });
 
+/// Personal domains (e.g. gmail.com) that may be linked but never sign in.
+final personalDomainsProvider = FutureProvider<List<String>>((ref) async {
+  try {
+    final j = await ref.watch(apiClientProvider).getPublic('auth/domains');
+    return [for (final d in (j['personal_domains'] as List? ?? const [])) '$d'];
+  } catch (_) {
+    return const [];
+  }
+});
+
 bool emailInDomains(String email, List<String> domains) {
   final at = email.lastIndexOf('@');
   return domains.isEmpty ||

@@ -99,6 +99,10 @@ paths:
                 properties:
                   organization: { type: string }
                   domains: { type: array, items: { type: string } }
+                  personal_domains:
+                    type: array
+                    items: { type: string }
+                    description: Linkable as extra mailboxes only (never for sign-in)
   /auth/logout:
     post:
       operationId: postAuthLogout

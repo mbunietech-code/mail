@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\EmailAccount;
 use App\Models\EncryptedCredential;
 use App\Models\Folder;
+use App\Models\ProviderProfile;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,42 @@ class AccountLinkTest extends TestCase
     {
         [, $auth] = $this->userWithReauth();
 
-        $this->link($auth, 'someone@gmail.com')->assertStatus(422)->assertJsonPath('code', 'DOMAIN_NOT_ALLOWED');
+        $this->link($auth, 'someone@yahoo.com')->assertStatus(422)->assertJsonPath('code', 'DOMAIN_NOT_ALLOWED');
+    }
+
+    public function test_personal_gmail_can_be_linked_with_an_app_password(): void
+    {
+        [, $auth] = $this->userWithReauth(); // signs in with the company password first
+        ProviderFactory::fake($this->provider, 'abcdefghijklmnop');
+
+        // Pasted as Google displays it, in groups of four.
+        $this->freshRequest()->postJson('/api/v1/accounts', ['email_address' => 'someone@gmail.com', 'password' => 'abcd efgh ijkl mnop'], $auth)
+            ->assertCreated()
+            ->assertJsonPath('provider', 'gmail_app_password')
+            ->assertJsonPath('status', 'active');
+
+        $this->assertTrue(EmailAccount::query()->inAllowedDomains()->where('email_address', 'someone@gmail.com')->exists());
+    }
+
+    public function test_disabling_the_gmail_profile_withdraws_personal_gmail(): void
+    {
+        [, $auth] = $this->userWithReauth();
+        $this->link($auth, 'someone@gmail.com')->assertCreated();
+
+        ProviderProfile::query()->where('key', ProviderProfile::KEY_GMAIL_APP_PASSWORD)->sole()->forceFill(['enabled' => false])->save();
+
+        $this->assertFalse(EmailAccount::query()->where('email_address', 'someone@gmail.com')->sole()->hasAllowedDomain());
+        $this->link($auth, 'another@gmail.com')->assertStatus(422)->assertJsonPath('code', 'DOMAIN_NOT_ALLOWED');
+    }
+
+    public function test_gmail_address_cannot_sign_in(): void
+    {
+        $this->getJson('/api/v1/auth/domains')->assertOk()
+            ->assertJsonPath('personal_domains', ['gmail.com', 'googlemail.com'])
+            ->assertJsonMissing(['domains' => ['gmail.com']]);
+
+        $this->postJson('/api/v1/auth/login', ['email' => 'someone@gmail.com', 'password' => self::PASSWORD, 'device' => ['id' => 'd-1', 'platform' => 'android']])
+            ->assertStatus(403)->assertJsonPath('code', 'DOMAIN_NOT_ALLOWED');
     }
 
     public function test_rejected_mailbox_password_returns_actionable_error_and_creates_nothing(): void

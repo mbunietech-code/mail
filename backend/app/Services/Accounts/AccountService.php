@@ -38,7 +38,7 @@ class AccountService
         $email = strtolower(trim($email));
         $org = $user->organization;
 
-        if (! $org->allowsEmail($email)) {
+        if (! $org->allowsEmail($email) && ! in_array(CompanyDomains::domainOf($email), ProviderProfile::personalDomains(), true)) {
             throw new ApiException('DOMAIN_NOT_ALLOWED', 422, 'Only company mailboxes can be linked ('.CompanyDomains::display().').');
         }
         $profile = ProviderProfile::forEmailDomain($email)
@@ -53,6 +53,7 @@ class AccountService
 
         $this->consumeLinkAttempt($user);
 
+        $password = self::normalisePassword($profile, $password);
         $provider = $this->providers->forImapCredentials($profile, $email, $password);
         $folders = $this->verifyOrFail($provider, $user, $email);
 
@@ -119,6 +120,7 @@ class AccountService
         $user = $account->user;
         $this->consumeLinkAttempt($user);
 
+        $password = self::normalisePassword($account->providerProfile, $password);
         $provider = $this->providers->forImapCredentials($account->providerProfile, $account->email_address, $password);
         $folders = $this->verifyOrFail($provider, $user, $account->email_address);
 
@@ -132,6 +134,14 @@ class AccountService
         $this->audit->record('account.credential.updated', 'success', $user, 'email_account', $account->id);
 
         return $account->refresh();
+    }
+
+    /** Google shows App Passwords in groups of four; the spaces are not part of them. */
+    private static function normalisePassword(ProviderProfile $profile, Secret $password): Secret
+    {
+        return $profile->key === ProviderProfile::KEY_GMAIL_APP_PASSWORD
+            ? new Secret((string) preg_replace('/\s+/', '', $password->reveal()))
+            : $password;
     }
 
     /** Deletes the credential and all cached data immediately (cascade). */
